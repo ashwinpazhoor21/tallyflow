@@ -1,0 +1,6 @@
+# Throwaway Postgres clusters started by tests and the benchmark
+.pgdata/
+# Build output
+/bin/
+# Per-run worker logs written by the benchmark (raw JSON results in results/ are committed)
+/bench/logs/

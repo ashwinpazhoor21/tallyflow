@@ -1,5 +1,7 @@
-// Command tallyflow runs a worker process or the history checker.
+// Command tallyflow creates the schema, runs a worker process, or runs the
+// history checker.
 //
+//	tallyflow migrate --dsn postgres://...
 //	tallyflow worker --dsn postgres://... --id w1
 //	tallyflow check  --dsn postgres://...
 package main
@@ -27,7 +29,7 @@ import (
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: tallyflow worker|check [flags]")
+		fmt.Fprintln(os.Stderr, "usage: tallyflow migrate|worker|check [flags]")
 		os.Exit(2)
 	}
 	var err error
@@ -36,6 +38,8 @@ func main() {
 		err = worker(os.Args[2:])
 	case "check":
 		err = check(os.Args[2:])
+	case "migrate":
+		err = migrate(os.Args[2:])
 	default:
 		err = fmt.Errorf("unknown command %q", os.Args[1])
 	}
@@ -75,8 +79,16 @@ func worker(args []string) error {
 		return err
 	}
 	defer pool.Close()
-	if err := schema.Apply(ctx, pool); err != nil {
+	// Workers never run DDL: CREATE INDEX IF NOT EXISTS takes a SHARE lock
+	// even when the index exists, so a restarting worker would queue every
+	// other worker's writes behind any open transaction. Run
+	// "tallyflow migrate" once instead.
+	var ready bool
+	if err := pool.QueryRow(ctx, `SELECT to_regclass('tasks') IS NOT NULL`).Scan(&ready); err != nil {
 		return err
+	}
+	if !ready {
+		return fmt.Errorf("schema missing: run 'tallyflow migrate' first")
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil)).With("worker", *id)
 	deps := saga.Deps{
@@ -94,6 +106,19 @@ func worker(args []string) error {
 	err = w.Run(ctx)
 	log.Info("worker stopped", "event", "stopped", "ledger_retries", deps.Ledger.Retries.Load())
 	return err
+}
+
+func migrate(args []string) error {
+	fs := flag.NewFlagSet("migrate", flag.ExitOnError)
+	dsn := fs.String("dsn", os.Getenv("TALLYFLOW_DSN"), "Postgres DSN")
+	fs.Parse(args)
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, *dsn)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	return schema.Apply(ctx, pool)
 }
 
 func check(args []string) error {

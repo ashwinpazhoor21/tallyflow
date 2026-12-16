@@ -162,11 +162,6 @@ func TestPausedWorkerProcessIsFenced(t *testing.T) {
 	}
 
 	a, aLog := startWorker("A")
-	waitFor("worker A to create the schema", func() bool {
-		var ok bool
-		pool.QueryRow(ctx, `SELECT to_regclass('tasks') IS NOT NULL`).Scan(&ok)
-		return ok
-	})
 	store := &engine.Store{Pool: pool}
 	if _, err := store.Submit(ctx, "slow-1", saga.SlowType, saga.SlowInput{StepMS: 1500}); err != nil {
 		t.Fatal(err)

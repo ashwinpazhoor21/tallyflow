@@ -44,6 +44,7 @@ type Config struct {
 	DeclineRate float64       `json:"decline_rate"`
 	SettleDelay time.Duration `json:"settle_delay_ns"`
 	SubmitOver  time.Duration `json:"submit_over_ns"` // submissions are spread evenly over this window
+	PreSubmit   bool          `json:"pre_submit"`     // submit everything before starting workers (throughput runs)
 
 	Kills        int           `json:"kills"`
 	Pauses       int           `json:"pauses"`
@@ -207,6 +208,19 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 		return res, err
 	}
 
+	store := &engine.Store{Pool: pool}
+	if cfg.PreSubmit {
+		for _, id := range w.Order {
+			if _, err := store.Submit(ctx, id, saga.Type, w.Payments[id]); err != nil {
+				return res, err
+			}
+		}
+	}
+	var startDB time.Time
+	if err := pool.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&startDB); err != nil {
+		return res, err
+	}
+
 	h := &harness{cfg: cfg}
 	for i := range cfg.Workers {
 		p, err := h.start(i)
@@ -217,10 +231,13 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 	}
 	defer h.stopAll()
 
-	store := &engine.Store{Pool: pool}
 	start := time.Now()
 	submitErr := make(chan error, 1)
 	go func() {
+		if cfg.PreSubmit {
+			submitErr <- nil
+			return
+		}
 		gap := time.Duration(0)
 		if cfg.Workflows > 1 {
 			gap = cfg.SubmitOver / time.Duration(cfg.Workflows)
@@ -367,6 +384,9 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 	var first, last *time.Time
 	var completed int
 	pool.QueryRow(ctx, `SELECT min(created_at), max(finished_at), count(*) FILTER (WHERE status = 'completed') FROM workflows`).Scan(&first, &last, &completed)
+	if cfg.PreSubmit {
+		first = &startDB
+	}
 	if first != nil && last != nil && last.After(*first) {
 		res.WorkflowsPerSec = float64(completed) / last.Sub(*first).Seconds()
 	}

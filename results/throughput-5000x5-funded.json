@@ -1,0 +1,318 @@
+{
+  "command": "/Users/aarvinpazhoor/Library/Caches/go-build/41/412d2b23dc6dff494558f086348793a71d14fcac5f9121ee72c00e9eac03e744-d/faultbench -mode throughput -runs 5 -pre-submit -workflows 5000 -customers 2000 -concurrency 16 -settle 0s -min-latency 0s -max-latency 0s -fail-before 0 -fail-after 0 -out results/throughput-5000x5-funded.json",
+  "git_commit": "e2b396b0502a10b11123eb69f93448622d87dca0",
+  "git_dirty": false,
+  "date": "2026-12-16T12:47:15-08:00",
+  "machine": {
+    "os": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M1 Ultra",
+    "cpus": 20,
+    "memory_gb": 64,
+    "go": "go1.27.5",
+    "postgres": "17.12 (Homebrew)",
+    "postgres_settings": {
+      "default_transaction_isolation": "read committed",
+      "fsync": "on",
+      "max_connections": "300",
+      "shared_buffers": "128MB",
+      "synchronous_commit": "on"
+    },
+    "load_avg_at_start": "{ 14.32 10.50 9.16 }",
+    "note": "shared machine: other projects' benchmarks may run concurrently; see load_avg_at_start and per-run spread"
+  },
+  "mode": "throughput",
+  "config": {
+    "seed": 0,
+    "workers": 4,
+    "concurrency": 16,
+    "lease_ns": 1000000000,
+    "poll_ns": 20000000,
+    "workflows": 5000,
+    "customers": 2000,
+    "merchants": 3,
+    "decline_rate": 0.15,
+    "settle_delay_ns": 0,
+    "submit_over_ns": 2000000000,
+    "pre_submit": true,
+    "kills": 0,
+    "pauses": 0,
+    "fault_window_ns": 2500000000,
+    "restart_after_ns": 300000000,
+    "pause_for_ns": 2000000000,
+    "provider_fail_before": 0,
+    "provider_fail_after": 0,
+    "provider_min_latency_ns": 0,
+    "provider_max_latency_ns": 0,
+    "unsafe_idempotency_keys": false,
+    "timeout_ns": 120000000000,
+    "ledger_check_every_ns": 0
+  },
+  "base_seed": 1,
+  "summary": {
+    "runs": 5,
+    "clean_runs": 5,
+    "timed_out_runs": 0,
+    "workflows": 25000,
+    "completed": 25000,
+    "outcomes": {
+      "compensated": 4254,
+      "declined": 1226,
+      "settled": 19520
+    },
+    "lost_workflows": 0,
+    "failed_workflows": 0,
+    "duplicate_steps": 0,
+    "duplicate_step_events": 0,
+    "duplicate_effects": 0,
+    "orphan_effects": 0,
+    "missing_effects": 0,
+    "history_errors": 0,
+    "money_mismatches": 0,
+    "ledger_violations_end_of_run": 0,
+    "continuous_ledger_checks": 241,
+    "continuous_ledger_violations": 0,
+    "ledger_transfers": 51260,
+    "kills_executed": 0,
+    "pauses_executed": 0,
+    "faults_skipped": 0,
+    "faults_that_hit_in_flight_workflows": 0,
+    "workflows_held_by_killed_workers": 0,
+    "workflows_held_by_paused_workers": 0,
+    "kill_held_workflows_not_resumed_by_another_worker": 0,
+    "pause_held_workflows_not_resumed_by_another_worker": 0,
+    "reexecuted_step_keys": 432,
+    "extra_side_effect_calls": 432,
+    "fenced_rejections": 0,
+    "lease_lost": 0,
+    "ledger_retries": 205850,
+    "recovery_after_kill_ms": null,
+    "recovery_after_pause_ms": null,
+    "per_run_kill_recovery_p99_ms": null,
+    "run_duration_ms": {
+      "n": 5,
+      "min": 12113,
+      "p25": 12172,
+      "median": 12184,
+      "p75": 12225,
+      "p99": 12262,
+      "max": 12262
+    },
+    "workflows_per_sec": {
+      "n": 5,
+      "min": 407.9678403847039,
+      "p25": 408.9434626666107,
+      "median": 410.9672360480733,
+      "p75": 411.007335412318,
+      "p99": 412.4874469757699,
+      "max": 412.4874469757699
+    }
+  },
+  "runs": [
+    {
+      "seed": 1,
+      "duration_ms": 12262,
+      "timed_out": false,
+      "faults": null,
+      "report": {
+        "workflows": 5000,
+        "by_status": {
+          "completed": 5000
+        },
+        "outcomes": {
+          "compensated": 856,
+          "declined": 249,
+          "settled": 3895
+        },
+        "missing": 0,
+        "lost": 0,
+        "failed": 0,
+        "duplicate_step_events": 0,
+        "duplicate_effects": 0,
+        "orphan_effects": 0,
+        "missing_effects": 0,
+        "history_errors": 0,
+        "money_mismatches": 0,
+        "ledger": {
+          "transfers": 10282,
+          "entries": 24951,
+          "violations": null
+        },
+        "ledger_violations": 0,
+        "reexecuted_steps": 91,
+        "extra_calls": 91,
+        "claims": 9232
+      },
+      "fenced_rejections": 0,
+      "lease_lost": 0,
+      "ledger_retries": 41001,
+      "continuous_ledger_checks": 49,
+      "continuous_ledger_violations": 0,
+      "workflows_per_sec": 407.9678403847039
+    },
+    {
+      "seed": 2,
+      "duration_ms": 12225,
+      "timed_out": false,
+      "faults": null,
+      "report": {
+        "workflows": 5000,
+        "by_status": {
+          "completed": 5000
+        },
+        "outcomes": {
+          "compensated": 844,
+          "declined": 241,
+          "settled": 3915
+        },
+        "missing": 0,
+        "lost": 0,
+        "failed": 0,
+        "duplicate_step_events": 0,
+        "duplicate_effects": 0,
+        "orphan_effects": 0,
+        "missing_effects": 0,
+        "history_errors": 0,
+        "money_mismatches": 0,
+        "ledger": {
+          "transfers": 10246,
+          "entries": 24823,
+          "violations": null
+        },
+        "ledger_violations": 0,
+        "reexecuted_steps": 89,
+        "extra_calls": 89,
+        "claims": 9212
+      },
+      "fenced_rejections": 0,
+      "lease_lost": 0,
+      "ledger_retries": 41513,
+      "continuous_ledger_checks": 48,
+      "continuous_ledger_violations": 0,
+      "workflows_per_sec": 408.9434626666107
+    },
+    {
+      "seed": 3,
+      "duration_ms": 12172,
+      "timed_out": false,
+      "faults": null,
+      "report": {
+        "workflows": 5000,
+        "by_status": {
+          "completed": 5000
+        },
+        "outcomes": {
+          "compensated": 835,
+          "declined": 243,
+          "settled": 3922
+        },
+        "missing": 0,
+        "lost": 0,
+        "failed": 0,
+        "duplicate_step_events": 0,
+        "duplicate_effects": 0,
+        "orphan_effects": 0,
+        "missing_effects": 0,
+        "history_errors": 0,
+        "money_mismatches": 0,
+        "ledger": {
+          "transfers": 10256,
+          "entries": 24846,
+          "violations": null
+        },
+        "ledger_violations": 0,
+        "reexecuted_steps": 86,
+        "extra_calls": 86,
+        "claims": 9214
+      },
+      "fenced_rejections": 0,
+      "lease_lost": 0,
+      "ledger_retries": 41011,
+      "continuous_ledger_checks": 48,
+      "continuous_ledger_violations": 0,
+      "workflows_per_sec": 410.9672360480733
+    },
+    {
+      "seed": 4,
+      "duration_ms": 12113,
+      "timed_out": false,
+      "faults": null,
+      "report": {
+        "workflows": 5000,
+        "by_status": {
+          "completed": 5000
+        },
+        "outcomes": {
+          "compensated": 872,
+          "declined": 239,
+          "settled": 3889
+        },
+        "missing": 0,
+        "lost": 0,
+        "failed": 0,
+        "duplicate_step_events": 0,
+        "duplicate_effects": 0,
+        "orphan_effects": 0,
+        "missing_effects": 0,
+        "history_errors": 0,
+        "money_mismatches": 0,
+        "ledger": {
+          "transfers": 10200,
+          "entries": 24711,
+          "violations": null
+        },
+        "ledger_violations": 0,
+        "reexecuted_steps": 81,
+        "extra_calls": 81,
+        "claims": 9181
+      },
+      "fenced_rejections": 0,
+      "lease_lost": 0,
+      "ledger_retries": 40884,
+      "continuous_ledger_checks": 48,
+      "continuous_ledger_violations": 0,
+      "workflows_per_sec": 412.4874469757699
+    },
+    {
+      "seed": 5,
+      "duration_ms": 12184,
+      "timed_out": false,
+      "faults": null,
+      "report": {
+        "workflows": 5000,
+        "by_status": {
+          "completed": 5000
+        },
+        "outcomes": {
+          "compensated": 847,
+          "declined": 254,
+          "settled": 3899
+        },
+        "missing": 0,
+        "lost": 0,
+        "failed": 0,
+        "duplicate_step_events": 0,
+        "duplicate_effects": 0,
+        "orphan_effects": 0,
+        "missing_effects": 0,
+        "history_errors": 0,
+        "money_mismatches": 0,
+        "ledger": {
+          "transfers": 10276,
+          "entries": 24929,
+          "violations": null
+        },
+        "ledger_violations": 0,
+        "reexecuted_steps": 85,
+        "extra_calls": 85,
+        "claims": 9223
+      },
+      "fenced_rejections": 0,
+      "lease_lost": 0,
+      "ledger_retries": 41441,
+      "continuous_ledger_checks": 48,
+      "continuous_ledger_violations": 0,
+      "workflows_per_sec": 411.007335412318
+    }
+  ]
+}

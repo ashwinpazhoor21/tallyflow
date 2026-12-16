@@ -1,0 +1,51 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      # Tests and the benchmark create a fresh database per test or run on this server.
+      TALLYFLOW_TEST_DSN: postgres://postgres:postgres@127.0.0.1:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: go vet
+        run: go vet ./...
+      - name: go test
+        run: go test -race -count=1 ./...
+      - name: short fault run
+        run: |
+          go run ./bench/faultbench -mode fault -runs 5 -workflows 40 -dsn "$TALLYFLOW_TEST_DSN" -out /tmp/ci-fault.json
+          python3 - <<'EOF'
+          import json, sys
+          s = json.load(open("/tmp/ci-fault.json"))["summary"]
+          print(json.dumps(s, indent=2))
+          bad = {k: s[k] for k in ("lost_workflows", "duplicate_steps", "ledger_violations_end_of_run",
+                                   "continuous_ledger_violations", "orphan_effects", "missing_effects",
+                                   "money_mismatches", "history_errors", "timed_out_runs", "failed_workflows") if s[k]}
+          if bad or s["clean_runs"] != s["runs"]:
+              sys.exit(f"fault run not clean: {bad}")
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-fault-results
+          path: /tmp/ci-fault.json

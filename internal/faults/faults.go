@@ -71,9 +71,20 @@ type Fault struct {
 	Skipped     bool      `json:"skipped,omitempty"` // target was already down or paused
 	Held        int       `json:"held_tasks"`        // tasks the worker held at the moment of the fault
 	RecoveryMS  []float64 `json:"recovery_ms,omitempty"`
-	Unrecovered int       `json:"unrecovered,omitempty"`
-	at          time.Time
-	held        []string
+	Unrecovered int       `json:"unrecovered,omitempty"` // no other worker wrote to it after the fault
+	// Timelines of held workflows that took longer than 1.5 leases to
+	// resume, or never resumed elsewhere, for diagnosis.
+	Slow []Timeline `json:"slow,omitempty"`
+	at   time.Time
+	held []string
+}
+
+// Timeline lists a workflow's history events around a fault: "ms
+// kind(name) worker", with ms relative to the fault.
+type Timeline struct {
+	Workflow   string   `json:"workflow"`
+	RecoveryMS *float64 `json:"recovery_ms"`
+	Events     []string `json:"events"`
 }
 
 // Result is one run's outcome.
@@ -380,6 +391,22 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 				f.Unrecovered++
 			} else {
 				f.RecoveryMS = append(f.RecoveryMS, *ms)
+			}
+			if ms == nil || *ms > 1.5*float64(cfg.Lease.Milliseconds()) {
+				tl := Timeline{Workflow: wf, RecoveryMS: ms}
+				rows, err := pool.Query(ctx, `SELECT round(extract(epoch FROM created_at - $2) * 1000)::bigint, kind, name, worker_id
+					FROM history WHERE workflow_id = $1 AND created_at > $2 - interval '3 seconds' ORDER BY seq`, wf, f.at)
+				if err != nil {
+					return res, err
+				}
+				for rows.Next() {
+					var at int64
+					var kind, name, worker string
+					rows.Scan(&at, &kind, &name, &worker)
+					tl.Events = append(tl.Events, fmt.Sprintf("%d %s(%s) %s", at, kind, name, worker))
+				}
+				rows.Close()
+				f.Slow = append(f.Slow, tl)
 			}
 		}
 	}

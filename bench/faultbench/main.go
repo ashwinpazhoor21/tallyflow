@@ -97,7 +97,8 @@ type summary struct {
 	FaultsHittingWork int `json:"faults_that_hit_in_flight_workflows"`
 	HeldAtKill        int `json:"workflows_held_by_killed_workers"`
 	HeldAtPause       int `json:"workflows_held_by_paused_workers"`
-	Unrecovered       int `json:"held_workflows_never_resumed"`
+	UnrecoveredKill   int `json:"kill_held_workflows_not_resumed_by_another_worker"`
+	UnrecoveredPause  int `json:"pause_held_workflows_not_resumed_by_another_worker"`
 	ReexecutedSteps   int `json:"reexecuted_step_keys"`
 	ExtraCalls        int `json:"extra_side_effect_calls"`
 	FencedRejections  int `json:"fenced_rejections"`
@@ -324,14 +325,15 @@ func summarize(runs []faults.Result) summary {
 			if f.Held > 0 {
 				s.FaultsHittingWork++
 			}
-			s.Unrecovered += f.Unrecovered
 			if f.Kind == "kill" {
 				s.Kills++
+				s.UnrecoveredKill += f.Unrecovered
 				s.HeldAtKill += f.Held
 				killRec = append(killRec, f.RecoveryMS...)
 				runKill = append(runKill, f.RecoveryMS...)
 			} else {
 				s.Pauses++
+				s.UnrecoveredPause += f.Unrecovered
 				s.HeldAtPause += f.Held
 				pauseRec = append(pauseRec, f.RecoveryMS...)
 			}

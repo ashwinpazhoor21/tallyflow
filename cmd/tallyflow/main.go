@@ -78,14 +78,16 @@ func worker(args []string) error {
 	if err := schema.Apply(ctx, pool); err != nil {
 		return err
 	}
+	log := slog.New(slog.NewTextHandler(os.Stderr, nil)).With("worker", *id)
 	deps := saga.Deps{
 		Provider: &provider.Provider{Pool: pool, FailBefore: *failBefore, FailAfter: *failAfter, MinLatency: *minLat, MaxLatency: *maxLat},
-		Ledger:   &ledger.Ledger{Pool: pool},
+		Ledger: &ledger.Ledger{Pool: pool, OnRetry: func(err error) {
+			log.Info("ledger transaction retried", "event", "ledger_retry", "err", err)
+		}},
 	}
 	reg := engine.NewRegistry()
 	saga.Register(reg, deps)
 	saga.RegisterSlow(reg, deps)
-	log := slog.New(slog.NewTextHandler(os.Stderr, nil)).With("worker", *id)
 	w := &engine.Worker{Store: &engine.Store{Pool: pool}, Registry: reg, ID: *id, Concurrency: *conc,
 		Lease: *lease, Poll: *poll, Log: log, UnsafeIdempotencyKeys: *unsafeKeys}
 	log.Info("worker started", "event", "started", "concurrency", *conc, "lease", *lease)

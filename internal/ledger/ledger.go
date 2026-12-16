@@ -44,6 +44,9 @@ type Ledger struct {
 
 	// Retries counts serialization/deadlock retries, for measurement.
 	Retries atomic.Int64
+	// OnRetry, if set, is called on every retry (the worker logs it so the
+	// benchmark can count retries across processes that get killed).
+	OnRetry func(err error)
 }
 
 // CreateAccount adds an account. allowNegative is for system accounts that
@@ -112,6 +115,9 @@ func (l *Ledger) Transfer(ctx context.Context, key, workflowID, kind string, leg
 			return id, err
 		}
 		l.Retries.Add(1)
+		if l.OnRetry != nil {
+			l.OnRetry(err)
+		}
 		if attempt >= max {
 			return 0, fmt.Errorf("%w: %v", ErrTooManyRetries, err)
 		}

@@ -85,6 +85,7 @@ type Result struct {
 	Report               checker.Report `json:"report"`
 	FencedRejections     int            `json:"fenced_rejections"` // stale writes refused, from worker logs
 	LeaseLost            int            `json:"lease_lost"`        // heartbeats that found a newer claim
+	LedgerRetries        int            `json:"ledger_retries"`    // SERIALIZABLE transfers rerun after 40001/40P01 or a concurrent duplicate key
 	ContinuousChecks     int            `json:"continuous_ledger_checks"`
 	ContinuousViolations int            `json:"continuous_ledger_violations"`
 	WorkflowsPerSec      float64        `json:"workflows_per_sec"` // completed / (last finish - first submit)
@@ -395,6 +396,7 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 		b, _ := os.ReadFile(l)
 		res.FencedRejections += strings.Count(string(b), "event=fenced")
 		res.LeaseLost += strings.Count(string(b), "event=lease_lost")
+		res.LedgerRetries += strings.Count(string(b), "event=ledger_retry")
 	}
 	res.Report, err = checker.Check(ctx, pool, w.Order)
 	return res, err

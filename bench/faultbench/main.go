@@ -102,6 +102,7 @@ type summary struct {
 	ExtraCalls        int `json:"extra_side_effect_calls"`
 	FencedRejections  int `json:"fenced_rejections"`
 	LeaseLost         int `json:"lease_lost"`
+	LedgerRetries     int `json:"ledger_retries"`
 
 	RecoveryAfterKillMS  *spread `json:"recovery_after_kill_ms"`  // pooled over every held workflow
 	RecoveryAfterPauseMS *spread `json:"recovery_after_pause_ms"` // pooled over every held workflow
@@ -313,6 +314,7 @@ func summarize(runs []faults.Result) summary {
 		s.ExtraCalls += r.ExtraCalls
 		s.FencedRejections += res.FencedRejections
 		s.LeaseLost += res.LeaseLost
+		s.LedgerRetries += res.LedgerRetries
 		var runKill []float64
 		for _, f := range res.Faults {
 			if f.Skipped {

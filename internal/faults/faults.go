@@ -104,6 +104,7 @@ type harness struct {
 	mu    sync.Mutex
 	procs []*proc
 	gen   atomic.Int64
+	logMu sync.Mutex // start runs from several restart goroutines
 	logs  []string
 }
 
@@ -129,7 +130,9 @@ func (h *harness) start(i int) (*proc, error) {
 	}
 	p := &proc{cmd: cmd, id: id, done: make(chan struct{})}
 	go func() { cmd.Wait(); f.Close(); close(p.done) }()
+	h.logMu.Lock()
 	h.logs = append(h.logs, logPath)
+	h.logMu.Unlock()
 	return p, nil
 }
 

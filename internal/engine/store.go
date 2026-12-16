@@ -253,3 +253,19 @@ func (s *Store) WorkflowStatus(ctx context.Context, id string) (status string, r
 	}
 	return
 }
+
+// ConfigurePool sets session settings every worker connection needs.
+//
+// idle_in_transaction_session_timeout: a worker paused (GC, SIGSTOP, VM
+// stall) between BEGIN and COMMIT keeps its row lock on the task. Claimers
+// use SKIP LOCKED, so they skip that row, and the workflow cannot move to
+// another worker even after the lease expires: leases and fencing only help
+// once the lock is gone. With this timeout Postgres ends such a session
+// after one lease length, the lock is released, and the paused worker's
+// commit fails when it wakes.
+func ConfigurePool(cfg *pgxpool.Config, lease time.Duration) {
+	if cfg.ConnConfig.RuntimeParams == nil {
+		cfg.ConnConfig.RuntimeParams = map[string]string{}
+	}
+	cfg.ConnConfig.RuntimeParams["idle_in_transaction_session_timeout"] = fmt.Sprint(lease.Milliseconds())
+}

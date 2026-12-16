@@ -320,3 +320,72 @@ func TestNonDeterministicWorkflowIsBlocked(t *testing.T) {
 		t.Fatalf("history grew to %d events", len(h))
 	}
 }
+
+// A worker stalled in the middle of a commit transaction holds the task's
+// row lock. Without a server-side timeout, SKIP LOCKED claimers skip the row
+// forever, lease or no lease. ConfigurePool's idle-in-transaction timeout
+// ends the stalled session and frees the workflow.
+func TestStalledTransactionDoesNotStrandWorkflow(t *testing.T) {
+	for _, withTimeout := range []bool{false, true} {
+		t.Run(fmt.Sprintf("timeout=%v", withTimeout), func(t *testing.T) {
+			ctx := context.Background()
+			dsn := testdb.DSN(t)
+			s := &Store{Pool: mustPool(t, dsn, 0)}
+			mustSubmit(t, s, "wf")
+			lease := 300 * time.Millisecond
+			var aPool *pgxpool.Pool
+			if withTimeout {
+				aPool = mustPool(t, dsn, lease)
+			} else {
+				aPool = mustPool(t, dsn, 0)
+			}
+			a := &Store{Pool: aPool}
+			cl, _ := a.Claim(ctx, "A", lease, 1)
+			// A starts its commit, takes the row lock in fence(), then stalls.
+			tx, err := aPool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer tx.Rollback(ctx)
+			if _, err := fence(ctx, tx, "wf", cl[0].Token, lease, nil); err != nil {
+				t.Fatal(err)
+			}
+			time.Sleep(3 * lease) // well past lease expiry
+			b, err := s.Claim(ctx, "B", lease, 1)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if withTimeout && len(b) != 1 {
+				t.Fatal("with the timeout, B should take over the workflow")
+			}
+			if !withTimeout && len(b) != 0 {
+				t.Fatal("expected the stalled lock to strand the workflow without the timeout")
+			}
+			if withTimeout {
+				// A wakes up and tries to finish its commit: it must fail.
+				if _, err := tx.Exec(ctx, insertEvent, "wf", 2, StepCompleted, "x", nil, "", 1, "A", cl[0].Token); err == nil {
+					if err := tx.Commit(ctx); err == nil {
+						t.Fatal("stalled worker's commit succeeded after its session should have ended")
+					}
+				}
+			}
+		})
+	}
+}
+
+func mustPool(t *testing.T, dsn string, lease time.Duration) *pgxpool.Pool {
+	t.Helper()
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lease > 0 {
+		ConfigurePool(cfg, lease)
+	}
+	pool, err := pgxpool.NewWithConfig(context.Background(), cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}

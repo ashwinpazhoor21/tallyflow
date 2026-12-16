@@ -69,6 +69,7 @@ func worker(args []string) error {
 		return err
 	}
 	cfg.MaxConns = int32(*conc*2 + 4)
+	engine.ConfigurePool(cfg, *lease)
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
 	if err != nil {
 		return err

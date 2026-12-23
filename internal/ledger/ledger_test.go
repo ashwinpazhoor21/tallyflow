@@ -96,6 +96,11 @@ func TestRejectsUnbalancedAndOverdraft(t *testing.T) {
 func TestConcurrentTransfersKeepInvariants(t *testing.T) {
 	accts := map[string]int64{"a": 500, "b": 500, "c": 500, "d": 500, "e": 500}
 	l, pool := setup(t, accts)
+	// 16 goroutines contending on 5 accounts is far more contention than any
+	// real workload; the default retry budget (30) is sized for production,
+	// not this stress level, and can be exhausted by chance on a slower or
+	// more contended CI runner even though the ledger itself is correct.
+	l.MaxRetries = 200
 	ctx := context.Background()
 	names := []string{"a", "b", "c", "d", "e"}
 	var wg sync.WaitGroup

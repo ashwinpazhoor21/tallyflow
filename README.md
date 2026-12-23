@@ -1,5 +1,7 @@
 # Tallyflow
 
+[![CI](https://github.com/ashwinpazhoor21/tallyflow/actions/workflows/ci.yml/badge.svg)](https://github.com/ashwinpazhoor21/tallyflow/actions/workflows/ci.yml) [![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white)](go.mod) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A durable workflow engine on Postgres, built for payments and fintech backend
 teams that move money through multi-step workflows (authorize, capture, post
 to the ledger, pay out), with a double-entry ledger and a checker that proves,
